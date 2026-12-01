@@ -45,15 +45,15 @@ The versioned target manifest contains a project-curated fixed pool of 128 conce
 
 There are 32 concepts per category and 16 common / 16 rare concepts within each category. The common/rare labels are operational strata, not measured corpus-frequency estimates. The manifest is informed by the proposal's WordNet/Wikidata source plan. E1 uses the same fixed, stratified subset of 40 concepts in every pairing: 10 per category, with five common and five rare in each. The shared targets allow matched comparisons across model pairings.
 
-## E1: assigned-secret round robin (initial implementation)
+## E1: assigned-secret round robin
 
 E1 includes all 16 directed pairings of four models, including self-play, with 40 assigned-secret games per pairing (640 games total). The answerer and guesser have separate conversation histories. Games stop at a correct guess or after 20 turns. A guess naming any listed candidate spends a turn; a wrong guess is answered No. (A first run treated wrong guesses as formatting retries, which gave free guesses; it was discarded and re-run.) The runner records each turn, model revision, seed, formatting retry, and result in resumable JSONL logs. Cross-play jobs request two GPUs; self-play jobs request one GPU, avoiding an idle allocation.
 
-The initial E1 report includes pairwise win rates, target-clustered 95% bootstrap intervals, paired sign-flip permutation tests of model-role differences with Holm correction, turns used, invalid answers, and invalid moves. E1 does not report factual answer accuracy or question information gain: free-form questions need a reviewed answer key before those metrics are valid. The new implementation and run instructions are in the repository README.
+The E1 analysis includes pairwise win rates, target-clustered 95% bootstrap intervals, paired sign-flip permutation tests of model-role differences with Holm correction, turns used, invalid answers, and invalid moves. It also includes an exploratory additive linear probability model. A partial answer key scores clear category and taxon questions, but free-form question information gain and general factual accuracy still need a reviewed answer key. E5 and E6 measure question information in a closed, labeled question menu.
 
-## Follow-up experiments (implemented; pending execution)
+## Completed follow-up experiments
 
-| Experiment | Proposed design | Listed games |
+| Experiment | Completed design | Games |
 |---|---|---:|
 | E2. Predictable minds | Each model selects 100 secrets from the fixed 128-target pool (25 picks per category); 16 ordered pairings × 40 games, sampling each answerer's picks once and matching targets across guessers | 640 |
 | E2. Self-secret/scouting comparison | 4 self-play pairings × 80 sampled model picks × 2 conditions (no scouting report / top-five favorite-pick report) | 640 |
@@ -61,6 +61,8 @@ The initial E1 report includes pairwise win rates, target-clustered 95% bootstra
 | E4. Noisy oracle | Qwen3 8B is the fixed answerer; 4 guessers × 5%/10%/17% independent answer-flip probability × 25 games | 300 |
 | E5. Exact-information pilot | Four models each play 40 shared E1 targets against a deterministic oracle; choose from a fixed question bank with exact binary labels; compare expected/realized information gain with greedy and random baselines | 160 |
 | E6. Reasoning-budget pilot ("more thinking, more bits?") | Qwen3 8B plays the E5 setup (same 40 targets, question bank, oracle) with thinking off, a 256-token, and a 1024-token thinking budget; conditions matched by target and sampling seed | 120 |
+
+All six follow-up experiments have been run. Together with E1, the final data contain 3,000 games and 400 target picks; the analysis is in [`notebooks/v2_evaluation.ipynb`](./notebooks/v2_evaluation.ipynb). These results are exploratory and should be interpreted with the limitations below.
 
 E2 uses model-generated picks constrained to the versioned 128-concept pool so the secret is known to the game and can be compared with a uniform-pick baseline. The pick distribution is descriptive because 100 picks per model provide limited power. Scouting conditions use matched secrets drawn from the same model's pick sample.
 
@@ -78,11 +80,11 @@ If a fraction p of the remaining secrets would answer Yes, question information 
 
 H(p) = −p log₂(p) − (1 − p) log₂(1 − p).
 
-The maximum is 1 bit for an even split. We will report mean information gain, wasted questions below 0.1 bits, and questions asked after the remaining answer was already determined. We will consider results against random-question and ideal-partition baselines.
+The maximum is 1 bit for an even split. E5/E6 report question information and compare it with the best available question; their fixed menu does not measure free-form E1 questions. Measuring information gain for those questions remains future work, as does comparison with a free-form random-question baseline.
 
 ### Answer accuracy
 
-For a future answer-key phase, every question can be labeled Yes or No for the candidate concepts, with disagreements resolved by a person and a sample hand-checked. E1 preserves raw questions and answers for that annotation. The judge model and annotation protocol are not part of the current E1 implementation.
+The current analysis uses an exact partial key for clear category and taxon questions. It does not cover every free-form question, so the resulting error rates are not estimates of overall factual accuracy. A future answer-key phase should label all questions against the candidate concepts, resolve disagreements with human review, and hand-check a sample. The proposed 70B Llama judge and annotation protocol are not part of the current study.
 
 For each answerer, we will estimate:
 
@@ -94,7 +96,7 @@ The proposed 70B Llama judge and independent human review remain future design c
 
 ### Winning
 
-For E1 we report win rates with target-clustered 95% bootstrap intervals because the same targets are reused across pairings. Future phases can fit models including guesser, answerer, same-model pairing, secret type, and concept category. Unsolved games stop after 20 turns; survival analysis remains a planned follow-up.
+For E1 we report win rates with target-clustered 95% bootstrap intervals because the same targets are reused across pairings. An exploratory additive linear probability model includes guesser, answerer, same-model pairing, category, and rarity; it does not estimate guesser-by-answerer interactions. Unsolved games stop after 20 turns; survival analysis is used to summarize when games are won.
 
 ### Randomness
 

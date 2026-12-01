@@ -1,7 +1,8 @@
 # How Good Are LLMs at 20 Questions?
 
-This repository implements a controlled round robin (E1) and four follow-up
-studies with four locally hosted language models. The pilot is preserved in
+This repository implements a controlled round robin (E1) and six completed
+follow-up experiments with four locally hosted language models. The pilot is
+preserved in
 [`archive/pilot/`](./archive/pilot/) and is not used by the current runners.
 
 ## Repository layout
@@ -19,7 +20,7 @@ src/
   visualization/        Reserved for charts and presentation utilities
 jobs/slurm/             Canonical Slurm submission scripts
 models/                 Notes about externally cached model checkpoints
-notebooks/              Active exploratory notebooks (none yet)
+notebooks/              Final v2 analysis and a separate v1 salvage audit
 reports/                Generated summaries and figures
 tests/                  Unit and protocol tests
 ```
@@ -27,9 +28,8 @@ tests/                  Unit and protocol tests
 Slurm stdout/stderr and GPU utilization logs remain under root `logs/`.
 Python entry points live in `src/experiments/`, and all Slurm scripts live in
 `jobs/slurm/`. The root `results/` and `data/target_pool_v1.json` paths remain
-compatibility symlinks to their canonical locations; `results/` is retained
-while the active E1 jobs finish. Model weights stay in the user's Hugging Face
-cache and are not stored in the repository.
+compatibility symlinks to their canonical locations. Model weights stay in the
+user's Hugging Face cache and are not stored in the repository.
 
 ## E1: assigned-secret round robin
 
@@ -122,6 +122,9 @@ python -m src.experiments.e1 --mock --max-games 8 \
 
 ## Run E1 on AI3
 
+The E1 runs described here are complete; these steps are retained for
+reproducibility and intentional reruns.
+
 Run the model smoke test first. From the repository root:
 
 ```bash
@@ -208,8 +211,9 @@ per question, optimality ratio, and turns are the primary outcomes; win rate
 is secondary. Run `make mock-e6` locally and `make run-e6` on the cluster.
 
 The four original follow-up studies total 2,080 games; E5 adds a 160-game pilot
-and E6 a 120-game reasoning-budget pilot. With E1, the expanded plan is 3,000 games. Wait for active jobs to finish
-before submitting more work to Quadro2. To launch the original follow-ups:
+and E6 a 120-game reasoning-budget pilot. With E1, the completed study contains
+3,000 games. These runs are complete; to intentionally rerun the original
+follow-ups, first check resource availability on AI3:
 
 ```bash
 sbatch jobs/slurm/run_e2_predictable.job
